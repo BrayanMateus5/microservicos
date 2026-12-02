@@ -4,9 +4,7 @@ const conectar = require("./db");
 const axios = require("axios");
 
 const PEDIDOS_URL = process.env.PEDIDOS_URL || "http://localhost:3002";
-
 const app = express();
-
 app.use(express.json());
 
 function gerarCodigoRastreio() {
@@ -106,6 +104,65 @@ app.post("/entregas", async (req, res) => {
     });
   }
 });
+app.get("/entregas/pedido/:pedido_id", async (req, res) => {
+    try {
+        const entrega = await Entrega.findOne({
+            pedido_id: req.params.pedido_id
+        });
+
+        if (!entrega) {
+            return res.status(404).json({
+                erro: "Nenhuma entrega encontrada para este pedido"
+            });
+        }
+
+        res.json(entrega);
+    } catch (erro) {
+        console.error(erro);
+        res.status(500).json({
+            erro: "Erro ao buscar entrega do pedido"
+        });
+    }
+});
+app.put("/entregas/:id/status", async (req, res) => {
+    const { status } = req.body;
+
+    if (!status) {
+        return res.status(400).json({
+            erro: "status é obrigatório"
+        });
+    }
+
+    try {
+        const entrega = await Entrega.findByIdAndUpdate(
+            req.params.id,
+            { status },
+            { new: true, runValidators: true }
+        );
+
+        if (!entrega) {
+            return res.status(404).json({
+                erro: "Entrega não encontrada"
+            });
+        }
+
+        res.json(entrega);
+    } catch (erro) {
+        if (erro.name === "CastError") {
+            return res.status(400).json({ erro: "ID inválido" });
+        }
+
+        if (erro.name === "ValidationError") {
+            return res.status(400).json({ erro: "Status inválido" });
+        }
+
+        console.error(erro);
+        res.status(500).json({
+            erro: "Erro ao atualizar status"
+        });
+    }
+});
+
 conectar();
 
 app.listen(3004, () => {
