@@ -34,7 +34,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-
+  entregas:
+    build: ./entregas
+    ports:
+      - "3004:3004"
+    env_file:
+      - ./entregas/.env
+    depends_on:
+      - mongo
+      - pedidos
   gateway:
     build: ./gateway
     ports:
@@ -47,7 +55,7 @@ services:
       - produtos
       - pedidos
       - clientes
-
+      - entregas
   postgres:
     image: postgres:16-alpine
     environment:
